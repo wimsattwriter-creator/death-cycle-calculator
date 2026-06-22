@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cellular Cycle Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: #f4f3f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #aaa;
+    padding-bottom: 12px;
+    margin-bottom: 32px;
+    color: #333;
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 16px;
+    margin-top: 32px;
+  }
+
+  .field {
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: #555;
+    margin-bottom: 5px;
+  }
+
+  input[type="date"], input[type="number"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    background: #fff;
+    font-size: 0.95rem;
+    font-family: 'Georgia', serif;
+    color: #1a1a1a;
+    border-radius: 2px;
+    appearance: none;
+  }
+
+  input[type="number"] {
+    width: 100px;
+  }
+
+  .fuzzy-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .fuzzy-row span {
+    font-size: 0.85rem;
+    color: #555;
+  }
+
+  .note {
+    font-size: 0.78rem;
+    color: #888;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  button {
+    margin-top: 28px;
+    padding: 11px 32px;
+    background: #1a1a1a;
+    color: #f4f3f0;
+    border: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    font-family: 'Georgia', serif;
+  }
+
+  button:hover { background: #333; }
+
+  #results {
+    display: none;
+    margin-top: 48px;
+    border-top: 1px solid #aaa;
+    padding-top: 32px;
+  }
+
+  .result-block {
+    margin-bottom: 32px;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    padding: 6px 0;
+    border-bottom: 1px solid #e8e8e8;
+  }
+
+  .result-row .key { color: #666; }
+  .result-row .val { color: #1a1a1a; font-weight: bold; }
+
+  .cycle-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin-top: 8px;
+  }
+
+  .cycle-table th {
+    text-align: left;
+    padding: 6px 8px;
+    background: #e8e7e4;
+    color: #555;
+    font-weight: normal;
+    letter-spacing: 0.06em;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  .cycle-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #eee;
+    color: #333;
+  }
+
+  .cycle-table tr.past td { color: #bbb; }
+  .cycle-table tr.treatment-row td { background: #fff8e1; }
+  .cycle-table tr.predicted-row td { background: #fdecea; font-weight: bold; color: #c0392b; }
+  .cycle-table tr.indeterminate-row td { background: #fff3e0; color: #b26a00; }
+
+  .verdict {
+    margin-top: 28px;
+    padding: 20px 24px;
+    border-left: 4px solid #c0392b;
+    background: #fdecea;
+  }
+
+  .verdict.indeterminate {
+    border-left-color: #b26a00;
+    background: #fff8ed;
+  }
+
+  .verdict-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+  }
+
+  .verdict-date {
+    font-size: 1.6rem;
+    color: #c0392b;
+    margin-bottom: 4px;
+  }
+
+  .verdict.indeterminate .verdict-date {
+    font-size: 1.1rem;
+    color: #b26a00;
+  }
+
+  .verdict-sub {
+    font-size: 0.8rem;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  .affairs-statement {
+    margin-top: 28px;
+    padding: 18px 20px;
+    border: 1px solid #ccc;
+    background: #fafaf8;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: #444;
+  }
+
+  .affairs-statement strong {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #999;
+    margin-bottom: 8px;
+  }
+
+  #error {
+    display: none;
+    color: #c0392b;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    padding: 10px;
+    background: #fdecea;
+    border-left: 3px solid #c0392b;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Cellular Cycle Calculator</h1>
+
+  <div class="section-label">Patient Data</div>
+
+  <div class="field">
+    <label>Birth Date</label>
+    <input type="date" id="birthDate" required>
+  </div>
+
+  <div class="field">
+    <label>Conception Date <span style="color:#aaa; font-style:italic;">(optional — more accurate if known)</span></label>
+    <input type="date" id="conceptionDate">
+    <div class="note">If left blank, conception is estimated as birth date minus 10 months.</div>
+  </div>
+
+  <div class="section-label">Treatment</div>
+
+  <div class="field">
+    <label>Earliest Chemotherapy or Radiation Treatment Date</label>
+    <input type="date" id="treatmentDate" required>
+    <div class="note">Use the date of the first treatment session.</div>
+  </div>
+
+  <div class="section-label">Uncertainty Window</div>
+
+  <div class="field">
+    <div class="fuzzy-row">
+      <span>±</span>
+      <input type="number" id="fuzzyDays" value="10" min="0" max="365">
+      <span>days around each cycle boundary</span>
+    </div>
+    <div class="note">Accounts for lunar biology variation, unknown conception precision, and prematurity. Default is ±10 days.</div>
+  </div>
+
+  <button onclick="calculate()">Calculate</button>
+  <div id="error"></div>
+
+  <div id="results">
+
+    <div class="section-label">Inputs Used</div>
+    <div class="result-block">
+      <div class="result-row"><span class="key">Conception Date</span><span class="val" id="out-conception"></span></div>
+      <div class="result-row"><span class="key">Conception Source</span><span class="val" id="out-conception-source"></span></div>
+      <div class="result-row"><span class="key">Treatment Date</span><span class="val" id="out-treatment"></span></div>
+      <div class="result-row"><span class="key">Uncertainty Window</span><span class="val" id="out-fuzzy"></span></div>
+    </div>
+
+    <div class="section-label">7-Year Cycle Dates</div>
+    <div class="result-block">
+      <table class="cycle-table">
+        <thead>
+          <tr>
+            <th>Cycle</th>
+            <th>Date</th>
+            <th>Window</th>
+            <th>Age at Cycle</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody id="cycle-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-label">Result</div>
+    <div id="verdict-container"></div>
+
+    <div class="affairs-statement" id="affairs-statement" style="display:none;">
+      <strong>A note</strong>
+      Whatever the precision of this estimate, the period before this date is a finite and known window.
+      It is a practical opportunity to set affairs in order — legal, financial, and personal.
+      Say what has been left unsaid to the people who matter.
+      Release disputes that carry less weight than the time and energy spent maintaining them.
+      These things do not require a deadline to be worth doing, but a deadline makes them urgent.
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  function parseLocalDate(str) {
+    // Parse YYYY-MM-DD as local time, not UTC
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function formatDate(date) {
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function addYears(date, years) {
+    const d = new Date(date);
+    d.setFullYear(d.getFullYear() + years);
+    return d;
+  }
+
+  function subtractMonths(date, months) {
+    const d = new Date(date);
+    d.setMonth(d.getMonth() - months);
+    return d;
+  }
+
+  function daysBetween(a, b) {
+    return Math.round((b - a) / (1000 * 60 * 60 * 24));
+  }
+
+  function ageAt(birthDate, targetDate) {
+    let years = targetDate.getFullYear() - birthDate.getFullYear();
+    const m = targetDate.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && targetDate.getDate() < birthDate.getDate())) years--;
+    return years;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+  }
+
+  function calculate() {
+    document.getElementById('error').style.display = 'none';
+    document.getElementById('results').style.display = 'none';
+
+    const birthVal = document.getElementById('birthDate').value;
+    const conceptionVal = document.getElementById('conceptionDate').value;
+    const treatmentVal = document.getElementById('treatmentDate').value;
+    const fuzzyDays = parseInt(document.getElementById('fuzzyDays').value);
+
+    if (!birthVal) return showError('Birth date is required.');
+    if (!treatmentVal) return showError('Treatment date is required.');
+    if (isNaN(fuzzyDays) || fuzzyDays < 0) return showError('Uncertainty window must be 0 or more days.');
+
+    const birthDate = parseLocalDate(birthVal);
+    const treatmentDate = parseLocalDate(treatmentVal);
+
+    let conceptionDate, conceptionSource;
+    if (conceptionVal) {
+      conceptionDate = parseLocalDate(conceptionVal);
+      conceptionSource = 'Entered directly';
+    } else {
+      conceptionDate = subtractMonths(birthDate, 10);
+      conceptionSource = 'Calculated (birth date minus 10 months)';
+    }
+
+    if (treatmentDate <= conceptionDate) {
+      return showError('Treatment date must be after the conception date.');
+    }
+
+    // Generate cycles
+    const cycles = [];
+    for (let n = 1; n <= 18; n++) {
+      cycles.push(addYears(conceptionDate, n * 7));
+    }
+
+    const fuzzyMs = fuzzyDays * 24 * 60 * 60 * 1000;
+
+    // Populate inputs summary
+    document.getElementById('out-conception').textContent = formatDate(conceptionDate);
+    document.getElementById('out-conception-source').textContent = conceptionSource;
+    document.getElementById('out-treatment').textContent = formatDate(treatmentDate);
+    document.getElementById('out-fuzzy').textContent = `±${fuzzyDays} day${fuzzyDays !== 1 ? 's' : ''}`;
+
+    // Build cycle table
+    const tbody = document.getElementById('cycle-tbody');
+    tbody.innerHTML = '';
+
+    let predictedCycle = null;
+    let indeterminateCycle = null;
+    let treatmentCycleIndex = null;
+
+    // Find which cycle the treatment falls in or near
+    for (let i = 0; i < cycles.length; i++) {
+      const diff = Math.abs(treatmentDate - cycles[i]);
+      if (diff <= fuzzyMs) {
+        indeterminateCycle = cycles[i];
+        treatmentCycleIndex = i;
+        break;
+      }
+      if (treatmentDate < cycles[i]) {
+        predictedCycle = cycles[i];
+        treatmentCycleIndex = i;
+        break;
+      }
+    }
+
+    // Render table rows
+    for (let i = 0; i < cycles.length; i++) {
+      const c = cycles[i];
+      const windowStart = new Date(c.getTime() - fuzzyMs);
+      const windowEnd = new Date(c.getTime() + fuzzyMs);
+      const isPast = c < treatmentDate && i !== treatmentCycleIndex;
+      const isPredicted = predictedCycle && c.getTime() === predictedCycle.getTime();
+      const isIndet = indeterminateCycle && c.getTime() === indeterminateCycle.getTime();
+      const cycleAge = ageAt(birthDate, c);
+
+      // Stop rendering well past treatment
+      if (isPast && i > treatmentCycleIndex + 1 && predictedCycle === null && indeterminateCycle === null) break;
+      if (predictedCycle && c > predictedCycle) break;
+      if (indeterminateCycle && c > indeterminateCycle) break;
+
+      let rowClass = '';
+      if (isPast) rowClass = 'past';
+      if (isPredicted) rowClass = 'predicted-row';
+      if (isIndet) rowClass = 'indeterminate-row';
+
+      let note = '';
+      if (isPredicted) note = '← Predicted death';
+      if (isIndet) note = '← Treatment falls in this window (indeterminate)';
+
+      const tr = document.createElement('tr');
+      if (rowClass) tr.className = rowClass;
+      tr.innerHTML = `
+        <td>Cycle ${i + 1}</td>
+        <td>${formatDate(c)}</td>
+        <td>${formatDate(windowStart)} – ${formatDate(windowEnd)}</td>
+        <td>${cycleAge >= 0 ? cycleAge + ' yrs' : '—'}</td>
+        <td>${note}</td>
+      `;
+      tbody.appendChild(tr);
+
+      // Insert treatment row before predicted cycle
+      if (isPredicted) {
+        const tRow = document.createElement('tr');
+        tRow.className = 'treatment-row';
+        const tAge = ageAt(birthDate, treatmentDate);
+        tRow.innerHTML = `
+          <td colspan="1" style="color:#777; font-style:italic;">Treatment</td>
+          <td>${formatDate(treatmentDate)}</td>
+          <td style="color:#aaa;">—</td>
+          <td>${tAge >= 0 ? tAge + ' yrs' : '—'}</td>
+          <td style="color:#777; font-style:italic;">Earliest treatment date</td>
+        `;
+        tbody.insertBefore(tRow, tr);
+      }
+    }
+
+    // Verdict
+    const verdictContainer = document.getElementById('verdict-container');
+    verdictContainer.innerHTML = '';
+    const affairsEl = document.getElementById('affairs-statement');
+
+    if (indeterminateCycle) {
+      verdictContainer.innerHTML = `
+        <div class="verdict indeterminate">
+          <div class="verdict-label">Result</div>
+          <div class="verdict-date">Indeterminate</div>
+          <div class="verdict-sub">
+            Treatment date (${formatDate(treatmentDate)}) falls within the uncertainty window of Cycle ${treatmentCycleIndex + 1}
+            (${formatDate(new Date(indeterminateCycle.getTime() - fuzzyMs))} – ${formatDate(new Date(indeterminateCycle.getTime() + fuzzyMs))}).
+            Cellular transition is underway at the time of treatment. Outcome cannot be predicted with this model.
+            Consider widening or narrowing the uncertainty window, or entering a known conception date if available.
+          </div>
+        </div>
+      `;
+      affairsEl.style.display = 'none';
+    } else if (predictedCycle) {
+      const cycleNum = treatmentCycleIndex + 1;
+      verdictContainer.innerHTML = `
+        <div class="verdict">
+          <div class="verdict-label">Predicted Death Date — Cycle ${cycleNum}</div>
+          <div class="verdict-date">${formatDate(predictedCycle)}</div>
+          <div class="verdict-sub">
+            Treatment (${formatDate(treatmentDate)}) falls between Cycle ${cycleNum - 1 > 0 ? cycleNum - 1 : 'conception'} and Cycle ${cycleNum}.
+            The next cellular cycle boundary is the predicted transition point.
+          </div>
+        </div>
+      `;
+      affairsEl.style.display = 'block';
+    } else {
+      verdictContainer.innerHTML = `
+        <div class="verdict indeterminate">
+          <div class="verdict-label">Result</div>
+          <div class="verdict-date">Outside calculable range</div>
+          <div class="verdict-sub">
+            The treatment date falls beyond the 18th cycle (age ${ageAt(birthDate, cycles[17])}).
+            No prediction can be made within this model's range.
+          </div>
+        </div>
+      `;
+      affairsEl.style.display = 'none';
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
